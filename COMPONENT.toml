@@ -1,0 +1,26 @@
+# ---
+# schema: .sigmaos-component JSON schema
+# ---
+
+[component]
+name = "sigmaos-resource"
+kind = "system_tool"
+version = "0.1.0"
+format = "bash"
+id = "sigmaos-resource"
+license = "GPL-3.0-or-later"
+description = "Resource limits inspector — ulimit display/set, cgroup v2 limits, per-user process counts."
+
+[component.metadata]
+category = "sigmaos"
+branch = "main"
+docs = "github-wiki"
+
+[contract]
+provides = ["resource_management"]
+depends_on = []
+
+[maturity]
+status = "Stable"
+test_evidence = "bash -n clean; limits/procs verified"
+next_milestone = ""

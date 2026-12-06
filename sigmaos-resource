@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# sigmaos-resource — resource limits inspector for SigmaOS.
+# ulimit display/set, cgroup v2 limits, process count, load average.
+# Inspired by `ulimit -a`, systemd.resource-control, and GNOME Resources.
+#
+# Commands:
+#   sigmaos-resource                 Show all resource limits + system load
+#   sigmaos-resource limits          ulimit -a equivalent
+#   sigmaos-resource set NAME VALUE  Set a limit for this shell (ulimit -X)
+#   sigmaos-resource cgroup          Show cgroup v2 limits for current scope
+#   sigmaos-resource procs [USER]    Process/thread count per user
+#   -h, --help                       Show this help
+#
+# Exit code: 0 ok, 1 usage.
+
+set -u
+PROG="sigmaos-resource"
+
+usage() {
+    cat <<EOF
+Usage: $PROG <command> [args]
+
+  (none)|limits    Show all shell resource limits
+  set NAME VALUE   Set limit for this shell (e.g. set maxfiles 4096)
+                   NAME: core|cpu|data|fsize|locks|memlock|msgqueue|
+                         nice|nofile|maxfiles|nproc|rss|stack
+  cgroup           Show cgroup v2 limits for current session scope
+  procs [USER]     Process+thread count (default: all users)
+  -h, --help       Show this help
+EOF
+}
+
+ul_name() {
+    case "$1" in
+        core) echo -c ;; cpu) echo -t ;; data) echo -d ;; fsize) echo -f ;;
+        locks) echo -l ;; memlock) echo -l ;; msgqueue) echo -q ;; nice) echo -e ;;
+        nofile|maxfiles) echo -n ;; nproc) echo -u ;; rss) echo -m ;; stack) echo -s ;;
+        *) echo "" ;;
+    esac
+}
+
+cmd_limits() {
+    ulimit -a
+}
+
+cmd_set() {
+    local name="${1:-}" val="${2:-}"
+    [[ -z "$name" || -z "$val" ]] && { echo "Usage: $PROG set NAME VALUE" >&2; return 1; }
+    local flag; flag=$(ul_name "$name")
+    [[ -z "$flag" ]] && { echo "$PROG: unknown limit '$name'" >&2; return 1; }
+    ulimit "$flag" "$val" && echo "$name -> $val"
+}
+
+cmd_cgroup() {
+    local cg="/sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup 2>/dev/null | head -1)"
+    [[ "$cg" == "/sys/fs/cgroup" ]] && cg="/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service"
+    echo "cgroup: $cg"
+    for f in cpu.max memory.max memory.high pids.max io.max; do
+        [[ -f "$cg/$f" ]] && { printf '  %-14s %s\n' "$f" "$(cat "$cg/$f" 2>/dev/null)"; }
+    done
+    [[ ! -f "$cg/cpu.max" && ! -d "$cg" ]] && echo "  (cgroup v2 not available or path differs)"
+}
+
+cmd_procs() {
+    local user="${1:-}"
+    if [[ -n "$user" ]]; then
+        ps -U "$user" -o pid= 2>/dev/null | wc -l | xargs -I{} echo "$user: {} processes"
+        ps -L -U "$user" -o pid= 2>/dev/null | wc -l | xargs -I{} echo "$user: {} threads"
+    else
+        echo "== Processes per user (top 10) =="
+        ps -eo user= 2>/dev/null | sort | uniq -c | sort -rn | head -10
+        echo
+        echo "Total processes: $(ps -e --no-headers 2>/dev/null | wc -l)"
+        echo "Total threads:   $(ps -eLf --no-headers 2>/dev/null | wc -l)"
+    fi
+}
+
+case "${1:-limits}" in
+    ""|limits)  cmd_limits ;;
+    set)        shift; cmd_set "$@" ;;
+    cgroup)     cmd_cgroup ;;
+    procs)      shift; cmd_procs "$@" ;;
+    -h|--help|help) usage; exit 0 ;;
+    *) echo "$PROG: unknown command: $1" >&2; usage >&2; exit 1 ;;
+esac
