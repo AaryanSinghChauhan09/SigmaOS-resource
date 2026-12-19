@@ -1,6 +1,6 @@
 ---
 name: sigmaos-resource-maintenance
-description: Maintain SigmaOS-resource (sigmaos): Resource limits inspector — ulimit display/set, cgroup v2 limits, per-user process counts.
+description: "Maintain SigmaOS-resource (sigmaos): Resource limits inspector — ulimit display/set, cgroup v2 limits, per-user process counts."
 ---
 
 # SigmaOS-resource Maintenance & Parity Skill
