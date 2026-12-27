@@ -2,7 +2,7 @@
 
 - **Description:** Resource limits inspector — ulimit display/set, cgroup v2 limits, per-user process counts.
 - **Kind:** system_tool
-- **Language:** Shell · **Maturity:** Stable
+- **Language:** shell · **Maturity:** Stable
 - **Implementation:** shell tool(s): `sigmaos-resource`
 - **Tests:** `tests/` present
 - **Provides:** `resource_management`
