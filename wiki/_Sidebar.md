@@ -1,6 +1,7 @@
 ## SigmaOS-resource
 
 - [Home](Home.md)
+- [Development-Plan](Development-Plan.md) — SigmaOS-resource — Development Plan
 - [resource_Wiki](resource_Wiki.md) — SigmaOS-resource Component Wiki
 
 ## Fleet
